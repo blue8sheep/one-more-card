@@ -1,0 +1,24 @@
+{
+  "name": "再认识你一次",
+  "short_name": "再认识你一次",
+  "lang": "zh-CN",
+  "display": "standalone",
+  "start_url": "./",
+  "scope": "./",
+  "theme_color": "#eeefe7",
+  "background_color": "#eeefe7",
+  "icons": [
+    {
+      "src": "./assets/icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

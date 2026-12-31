@@ -182,3 +182,68 @@ function makeTicket({ names, title, wish }) {
 }
 
 let countdown = null;
+
+// Use the same drawings as the player badges. Keeping the image in the page
+// lets a downloaded copy of the game export the portraits offline.
+const portraits = [];
+function portraitUrl(i) {
+  if (portraits[i]) return portraits[i];
+  const player = document.getElementById('player' + i).cloneNode(true);
+  player.querySelector('circle').remove();
+  const character = player.innerHTML;
+  const star = (x, y, s) =>
+    '<path transform="translate(' +
+    x +
+    ' ' +
+    y +
+    ') scale(' +
+    s +
+    ')" d="M0 -7Q1 -1 6 0Q1 1 0 7Q-1 1 -6 0Q-1 -1 0 -7" fill="#fffdf5"/>';
+  const main = i ? '#a4d9c8' : '#ffcab1',
+    fade = i ? '#def2df' : '#ffe8c5';
+  const mark = i ? '#489780' : '#c66c53';
+  const img = `<svg viewBox="0 0 128 128" width="1024" height="1024" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+  <linearGradient id="bg" x1="0" x2="0.3" y1="0" y2="1"><stop stop-color="${main}"/><stop offset="1" stop-color="${fade}"/></linearGradient>
+  <pattern id="plaid" width="21" height="21" x="2" y="2" patternUnits="userSpaceOnUse">
+    <rect width="9" height="21" fill="#fff" opacity=".19"/><rect width="21" height="9" fill="#fff" opacity=".19"/>
+  </pattern>
+  <filter id="edge" x="-20%" y="-20%" width="150%" height="150%">
+   <feMorphology in="SourceAlpha" operator="dilate" radius="1.3" result="outline"/>
+   <feFlood flood-color="#fffcf2"/><feComposite in2="outline" operator="in" result="sticker"/>
+   <feMerge><feMergeNode in="sticker"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+ </defs>
+ <rect width="128" height="128" fill="url(#bg)"/>
+ <rect width="128" height="128" fill="url(#plaid)"/>
+ <ellipse cx="64" cy="105" rx="30" ry="4" fill="${mark}" opacity=".17"/>
+ <g transform="translate(64 ${i ? 64 : 63}) rotate(${i ? -8 : 8}) scale(${i ? 1.83 : 1.8}) translate(-30 -30)" filter="url(#edge)">${character}</g>
+ <g transform="${i ? 'translate(128 0) scale(-1 1)' : ''}">
+   <g transform="translate(90 27) rotate(15)" stroke-linejoin="round">
+    <path d="M0 9C-8 4 -13 -3 -8 -7Q-4 -10 0 -5Q5 -10 9 -6Q14 -1 0 9Z" fill="#ee725f" stroke="#fff9ee" stroke-width="1.8"/>
+    <path d="M-6 -4L-5 -5" stroke="#ffc1a0" stroke-width="2.6" stroke-linecap="round"/>
+   </g>
+   ${star(21, 42, 1.03)}${star(104, 86, 0.96)}${star(98, 95, 0.48)}${star(73, 19, 0.65)}
+   <circle cx="16" cy="52" r="1.9" fill="#fffdf5"/><circle cx="109" cy="46" r="2.6" fill="#fffdf5"/>
+ </g>
+ </svg>`;
+  portraits[i] = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(img);
+  return portraits[i];
+}
+
+function enablePortraitDownloads() {
+  document.querySelectorAll('.pairDownloads a').forEach((link, i) => {
+    const img = link.querySelector('img');
+    if (img.src.startsWith('data:image/png')) return;
+    const exportImage = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 1024;
+      canvas.getContext('2d').drawImage(img, 0, 0, 1024, 1024);
+      portraits[i] = canvas.toDataURL('image/png');
+      link.href = img.src = portraits[i];
+      link.download = img.alt + '.png';
+    };
+    if (img.complete && img.naturalWidth) exportImage();
+    else img.addEventListener('load', exportImage, { once: true });
+  });
+}

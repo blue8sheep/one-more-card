@@ -398,7 +398,7 @@ function browse(go = 'toggle') {
 function basket(action) {
   const { subtotal, due, left, discount, shortfall } = bill(shop);
   const block = !shop.cart.length ? '先挑一件' : shortfall ? '请减商品' : '';
-  const next = action === 'unlock' ? '打开隐藏货架' : '选新年愿望';
+  const next = action === 'unlock' ? '打开隐藏货架' : '选礼品券';
   let label = '还剩 ' + left + ' 枚',
     detail = '已用 ' + due + ' / ' + balance + ' 枚',
     style = '';
@@ -433,7 +433,7 @@ function basket(action) {
   );
 }
 function lane(i) {
-  const caps = ['加购', '逛隐藏货架', '许愿'];
+  const caps = ['加购', '逛隐藏货架', '选券'];
   return (
     '<div class="lane" aria-label="共三题">' +
     caps
@@ -587,64 +587,112 @@ function direction() {
     '</div>'
   );
 }
-function wishes() {
-  if (shop.theme.short) {
+const pairArt = ['炸元宵', '沙琪玛'];
+function pairIllustration(id) {
+  if (id === 'avatar') {
     return (
-      lane(2) +
-      '<h1>' +
-      shop.theme.gift +
-      '</h1>' +
-      direction() +
-      '<div class="secretList">' +
-      shop.cart
-        .map((i) => {
-          const item = shop.theme.shelf[i];
-          return rowButton(
-            i,
-            'star',
-            'special wish',
-            shopIcon(i) +
-              '<span><b>' +
-              item.title +
-              '</b><span>' +
-              item.wish +
-              '</span></span><em aria-hidden="true">›</em>',
-          );
-        })
-        .join('') +
-      '</div>'
+      '<span class="pairPortraits" aria-hidden="true">' +
+      pairArt.map((_, i) => '<img src="' + portraitUrl(i) + '" alt="">').join('') +
+      '</span>'
     );
   }
   return (
-    lane(2) +
-    '<h1>' +
-    shop.theme.gift +
-    '</h1>' +
-    direction() +
-    '<p class="mini">选一张，收券的人想用时就把它亮出来。</p>' +
-    '<div class="secretList">' +
-    shop.cart
-      .map((i) =>
-        rowButton(
-          i,
-          'star',
-          'special wish',
-          shopIcon(i) +
-            '<span><small>' +
-            shop.theme.shelf[i].label +
-            '</small><b>' +
-            shop.theme.shelf[i].title +
-            '</b><span>' +
-            shop.theme.shelf[i].wish +
-            '</span></span><em aria-hidden="true">›</em>',
-        ),
+    '<svg class="pairRings" viewBox="0 0 120 86" aria-hidden="true">' +
+    [0, 1]
+      .map(
+        (i) =>
+          '<g transform="translate(' +
+          (i ? '86 7) rotate(12)' : '33 4) rotate(-13)') +
+          '">' +
+          '<g fill="none" stroke="#ae7638" stroke-width="3.2"><circle cy="12" r="10"/><path d="M0 22v12"/></g>' +
+          '<circle cy="12" r="10" fill="none" stroke="#ffdc88" stroke-width="1.3"/>' +
+          '<circle cy="55" r="24" fill="#d2ac71"/><circle cy="53" r="24" fill="#fffdf5"/>' +
+          '<use href="#player' +
+          i +
+          '" x="-21" y="32" width="42" height="42"/>' +
+          '<rect x="-3" y="25" width="6" height="9" rx="3" fill="#ffda89" stroke="#b48241" stroke-width="1.5"/></g>',
       )
       .join('') +
-    '</div>'
+    '<use href="#sp" x="58" y="16"/><use href="#sp" x="9" y="38"/></svg>'
+  );
+}
+function wishes() {
+  const choices = Object.entries(pairGifts)
+    .map(([id, gift]) =>
+      rowButton(
+        id,
+        'pairGift',
+        'pairChoice',
+        pairIllustration(id) + '<b>' + gift.title + '</b><span>' + gift.caption + '</span>',
+      ),
+    )
+    .join('');
+  const other = shop.cart
+    .map((i) => {
+      const item = shop.theme.shelf[i];
+      const label = shop.theme.short ? '' : '<small>' + item.label + '</small>';
+      return rowButton(
+        i,
+        'star',
+        'special wish',
+        shopIcon(i) +
+          '<span>' +
+          label +
+          '<b>' +
+          item.title +
+          '</b><span>' +
+          item.wish +
+          '</span></span>',
+      );
+    })
+    .join('');
+  return (
+    lane(2) +
+    '<h1>二选一，送哪张券？</h1>' +
+    direction() +
+    '<div class="pairChoices">' +
+    choices +
+    '</div>' +
+    '<details id="otherGifts"><summary>看其他券（' +
+    shop.cart.length +
+    '）</summary>' +
+    '<div class="secretList">' +
+    other +
+    '</div></details>'
+  );
+}
+function avatarDownloads() {
+  if (shop.chosen !== 'avatar') return '';
+  return (
+    '<section class="pairDownloads"><b>一人一张，刚好一对</b>' +
+    '<div>' +
+    pairArt
+      .map((name, i) => {
+        const src = portraitUrl(i);
+        const ext = src.startsWith('data:image/png') ? '.png' : '.svg';
+        return (
+          '<a href="' +
+          src +
+          '" download="' +
+          name +
+          '头像' +
+          ext +
+          '">' +
+          '<img src="' +
+          src +
+          '" alt="' +
+          name +
+          '头像">保存' +
+          name +
+          '</a>'
+        );
+      })
+      .join('') +
+    '</div><p>也可以长按图片保存</p></section>'
   );
 }
 function ticketData() {
-  const gift = shop.theme.shelf[shop.chosen];
+  const gift = chosenGift(shop);
   return {
     names: [names[shop.giver], names[1 - shop.giver]],
     title: gift.title,
@@ -652,14 +700,14 @@ function ticketData() {
   };
 }
 function sealed() {
-  const gift = shop.theme.shelf[shop.chosen];
+  const gift = chosenGift(shop);
   return (
     art('postoffice') +
     '<div class="chip">你们的新年礼品券</div><h1>' +
     gift.title +
     '</h1>' +
     direction() +
-    '<label class="letter">券上的话可以改。<textarea id="wishText" rows="3" maxlength="42" placeholder="留空使用原来的愿望"></textarea></label>' +
+    '<label class="letter">券上的话可以改。<textarea id="wishText" rows="3" maxlength="42" placeholder="留空使用原来的赠言"></textarea></label>' +
     btn('count', '一起倒数 5 秒', 'action') +
     btn('unwrap', '跳过倒数，直接拆礼物')
   );
@@ -680,10 +728,11 @@ function ticket() {
     '<div class="chip">新年快乐</div><h1>礼物到了，' +
     nameOf(1 - shop.giver) +
     '！</h1>' +
+    avatarDownloads() +
     '<img class="ticketImage" src="' +
     makeTicket(ticketData()) +
     '" alt="新年礼品券 · ' +
-    shop.theme.shelf[shop.chosen].title +
+    chosenGift(shop).title +
     '">' +
     '<a download="新年礼品券.png" class="action" id="saveTicket">保存礼品券图片</a><p class="micro">也可以长按图片保存</p>' +
     '<details class="bill"><summary>购物小票 · 实付 ' +
@@ -712,7 +761,7 @@ function ticket() {
     ' 枚</b></p></details>' +
     '<div class="redo">' +
     btn('replay', '再倒数一次') +
-    btn('revise', '换个愿望') +
+    btn('revise', '换张券') +
     '</div>'
   );
 }
@@ -746,7 +795,7 @@ function renderShop(keepScroll = false) {
       two +
       '。</span></div>' +
       '<div><b>一起改购物车</b><span>每留一件，解锁一件隐藏商品。</span></div>' +
-      '<div><b>送一张新年礼品券</b><span>倒数五秒，拆开礼物。</span></div></div>' +
+      '<div><b>送一张新年礼品券</b><span>选一张券，倒数拆礼物。</span></div></div>' +
       btn('startShop', one + '，开始挑', 'action');
     foot = btn('nextTheme', '换个主题') + btn('shopSwap', '换人先挑');
   } else if (step === 'pass') {
@@ -778,7 +827,7 @@ function renderShop(keepScroll = false) {
     foot = btn('revise', '回购物车') + foot;
   } else if (step === 'sealed') {
     text = sealed();
-    foot = btn('revise', '换个愿望') + foot;
+    foot = btn('revise', '换张券') + foot;
   } else if (step === 'counting') {
     text = counting();
     foot = '';
@@ -792,11 +841,13 @@ function renderShop(keepScroll = false) {
   if (closedShop) return;
   if (step === 'sealed') {
     const input = document.getElementById('wishText');
-    input.value = shop.drafts[shop.chosen] ?? shop.theme.shelf[shop.chosen].wish;
+    input.value = shop.drafts[shop.chosen] ?? chosenGift(shop).wish;
     input.oninput = () => (shop = { ...shop, drafts: { ...shop.drafts, [shop.chosen]: input.value } });
   }
-  if (step === 'ticket')
+  if (step === 'ticket') {
     document.getElementById('saveTicket').href = document.querySelector('.ticketImage').src;
+    if (shop.chosen === 'avatar') enablePortraitDownloads();
+  }
   if (step === 'counting')
     countdown = setInterval(() => {
       shop = shopAdvance(shop, 'tick');
@@ -944,6 +995,7 @@ document.querySelector('main').addEventListener('click', (ev) => {
       'restart',
       'count',
       'star',
+      'pairGift',
       'unwrap',
     ].includes(go) &&
     performance.now() < unlockAt
@@ -954,7 +1006,7 @@ document.querySelector('main').addEventListener('click', (ev) => {
     return;
   }
   const local = go === 'toggle' || go === 'aisle';
-  gameAction(go, Number(v.dataset.i));
+  gameAction(go, go === 'pairGift' ? v.dataset.i : Number(v.dataset.i));
   paint(local);
   unlockAt = local ? 0 : performance.now() + 280;
 });

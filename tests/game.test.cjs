@@ -11,10 +11,13 @@ function game() {
     const source = readFileSync(join(__dirname, '..', 'src', filename), 'utf8');
     vm.runInContext(source, context, { filename });
   }
-  return vm.runInContext(`({
+  return vm.runInContext(
+    `({
     topics, sets, guessDecks, coupleCards, openMode, advance, switchGuessDeck,
-    shopThemes, newShop, shopAdvance, bill, budget, bonus, allowance
-  })`, context);
+    shopThemes, newShop, shopAdvance, chosenGift, bill, budget, bonus, allowance
+  })`,
+    context,
+  );
 }
 
 test('每组有过去、想法和未来三道不同的题，每道题都能追问', () => {
@@ -116,6 +119,37 @@ test('每批货架都能去重、解锁对应商品、送券并换人再逛', ()
         assert.deepEqual(act(ticket, 'restart'), newShop(1, round + 1, 'buy1'));
       }
     }
+  }
+});
+
+test('每个主题结账后都能选情侣券、对调或改送购物车里的券，账单不变', () => {
+  const { shopThemes, newShop, shopAdvance: act, chosenGift, bill } = game();
+  for (const round of shopThemes.keys()) {
+    const start = act(newShop(0, round), 'startShop');
+    const pass = act(start, 'buy', 0);
+    const sale = act(act(pass, 'ready'), 'buy', 1);
+    const secret = act(sale, 'unlock');
+    assert.equal(act(secret, 'pairGift', 'avatar'), secret);
+    let wish = act(secret, 'checkout');
+    assert.equal(act(wish, 'pairGift', 'unknown'), wish);
+    const before = bill(wish);
+    for (const [id, title] of Object.entries({ avatar: '情侣头像券', trinket: '情侣小物券' })) {
+      const sealed = act(wish, 'pairGift', id);
+      assert.equal(sealed.step, 'sealed');
+      assert.equal(sealed.chosen, id);
+      const ticket = act(act(sealed, 'reverseGift'), 'unwrap');
+      assert.equal(ticket.step, 'ticket');
+      assert.equal(ticket.giver, 1 - wish.giver);
+      assert.equal(chosenGift(ticket).title, title);
+      assert.match(chosenGift(ticket).wish, /\S/);
+      assert.deepEqual([...ticket.cart], [0, 1]);
+      assert.deepEqual(bill(ticket), before);
+      assert.deepEqual(act(ticket, 'restart'), newShop(1, round + 1, 'buy1'));
+      wish = act(ticket, 'revise');
+    }
+    const original = act(wish, 'star', 0);
+    assert.equal(original.step, 'sealed');
+    assert.equal(chosenGift(original).title, wish.theme.shelf[0].title);
   }
 });
 

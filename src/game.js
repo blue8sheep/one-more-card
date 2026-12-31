@@ -23,7 +23,6 @@ const shopThemes = [
     question: '你最想买哪一件？',
     sale: '多了 3 枚，还想买什么？',
     secret: '柜台下还有这些，换不换？',
-    gift: '新年送对方哪张券？',
     aisles: originalAisles,
   },
   {
@@ -32,7 +31,6 @@ const shopThemes = [
     question: '放假想干嘛？',
     sale: '还想做什么？',
     secret: '再加点什么？',
-    gift: '放假用哪张券？',
     stock: holidays,
   },
   {
@@ -41,7 +39,6 @@ const shopThemes = [
     question: '最想听哪件事？',
     sale: '还想问哪句？',
     secret: '想追问哪句？',
-    gift: '选一张真心话券',
     stock: questions,
   },
   {
@@ -50,7 +47,6 @@ const shopThemes = [
     question: '想怎么认识我？',
     sale: '再挑个相遇场景？',
     secret: '接下来发生什么？',
-    gift: '送哪张券？',
     stock: meetings,
   },
 ].map(({ stock, ...theme }, index) => {
@@ -68,6 +64,24 @@ function themeAt(round) {
   const batches = shopThemes[round % shopThemes.length];
   return batches[Math.floor(round / shopThemes.length) % batches.length];
 }
+// 结账后可直接选的礼物，使用文字标识，与购物车里的数字商品编号分开。
+const pairGifts = {
+  avatar: {
+    title: '情侣头像券',
+    caption: '换上成对的头像',
+    wish: '咱俩一起换上情侣头像。你先挑一张，另一张归我。',
+  },
+  trinket: {
+    title: '情侣小物券',
+    caption: '一对钥匙扣',
+    wish: '下次逛街，我陪你挑一对钥匙扣，一人一个。',
+  },
+};
+
+function chosenGift(s) {
+  return pairGifts[s.chosen] ?? s.theme.shelf[s.chosen];
+}
+
 const budget = 10,
   bonus = 3,
   allowance = 2;
@@ -143,6 +157,8 @@ function shopAdvance(s, go, n) {
   if ((step === 'wish' || step === 'sealed') && go === 'reverseGift')
     return { ...s, giver: 1 - s.giver };
   if (step === 'wish' && go === 'revise') return change('secret');
+  if (step === 'wish' && go === 'pairGift' && Object.hasOwn(pairGifts, n))
+    return change('sealed', { chosen: n });
   if (step === 'wish' && go === 'star' && cart.includes(n)) return change('sealed', { chosen: n });
 
   if (step === 'sealed' && go === 'revise') return change('wish');
